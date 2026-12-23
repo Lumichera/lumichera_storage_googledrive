@@ -49,4 +49,5 @@ python -m app verify-release `
   - `python scripts\check_registration.py registry\plugins\lumichera_storage_googledrive.yaml`：通过
   - `python scripts\check_revision.py --base-ref origin/main`：通过（`catalog_revision 5 -> 6`，`revocations_revision 3 -> 3`）
   - `python -m unittest discover -s tests -p "test_registry_rules.py"`：23 项全部通过
-- 登记 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/31（`validate`、`panel-tuf-tests` 通过，等待 1 人评审批准后合并；合并后再触发 `Discover releases` 生成版本候选 PR）。
+- 登记 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/31（`validate`、`panel-tuf-tests` 通过，已合并 `717d97e`）。
+- 候选 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/32（`Discover releases` Run `51257999288` 生成；`validate` 通过：4 个附件下载 OK、三份 ZIP 的 `asset_id`/`download_url` 核验通过、控制侧验包 `OK lumichera_storage_googledrive 1.0.0`，无降级/跳过告警；`panel-tuf-tests` 通过；等待评审批准后合并）。
