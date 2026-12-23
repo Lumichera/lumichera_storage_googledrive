@@ -55,5 +55,5 @@ python -m app verify-release `
 ## 签名发布（G-06 进行中）
 
 - `Sign and publish` Run：https://github.com/Lumichera/lumichera_plugin_registry/actions/runs/51258598383（`success`；受保护环境 `signing` 审批通过；TUF 签名、Pages 部署、线上验签与完整面板探测均通过）。
-- `approved` 持久化 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/33（等待评审批准）。
+- `approved` 持久化 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/33（已合并 `9c282d9`，登记文件 `approved: true`）。
 - 尚未完成：Windows/Linux 宿主按版本与摘要安装、显式启用、绑定读写及撤销规则验证。
