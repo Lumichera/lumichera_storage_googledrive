@@ -42,7 +42,7 @@ python -m app verify-release `
 - `verify-release`：`ok: true`，`errors: []`，`warnings: []`，三份附件均 `ok: true`。
 - 完整输出：[inspect-windows.json](inspect-windows.json)、[inspect-linux-amd64.json](inspect-linux-amd64.json)、[inspect-linux-arm64.json](inspect-linux-arm64.json)、[verify-release.json](verify-release.json)。
 
-## 登记侧检查（G-05 进行中）
+## 登记侧检查（G-05 已完成）
 
 - GitHub Release `v1.0.0` 已发布（Release ID `494028295`，非 Draft、非 Pre-release），附件三平台 ZIP + `release-assets.json` 的 SHA-256 与本地一致。
 - Registry 分支 `feat/register-lumichera-storage-googledrive`（基于 `origin/main@af6b752`）：
@@ -50,4 +50,10 @@ python -m app verify-release `
   - `python scripts\check_revision.py --base-ref origin/main`：通过（`catalog_revision 5 -> 6`，`revocations_revision 3 -> 3`）
   - `python -m unittest discover -s tests -p "test_registry_rules.py"`：23 项全部通过
 - 登记 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/31（`validate`、`panel-tuf-tests` 通过，已合并 `717d97e`）。
-- 候选 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/32（`Discover releases` Run `51257999288` 生成；`validate` 通过：4 个附件下载 OK、三份 ZIP 的 `asset_id`/`download_url` 核验通过、控制侧验包 `OK lumichera_storage_googledrive 1.0.0`，无降级/跳过告警；`panel-tuf-tests` 通过；等待评审批准后合并）。
+- 候选 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/32（`Discover releases` Run `51257999288` 生成；`validate` 通过：4 个附件下载 OK、三份 ZIP 的 `asset_id`/`download_url` 核验通过、控制侧验包 `OK lumichera_storage_googledrive 1.0.0`，无降级/跳过告警；`panel-tuf-tests` 通过；已合并 `45786c9`）。
+
+## 签名发布（G-06 进行中）
+
+- `Sign and publish` Run：https://github.com/Lumichera/lumichera_plugin_registry/actions/runs/51258598383（`success`；受保护环境 `signing` 审批通过；TUF 签名、Pages 部署、线上验签与完整面板探测均通过）。
+- `approved` 持久化 PR：https://github.com/Lumichera/lumichera_plugin_registry/pull/33（等待评审批准）。
+- 尚未完成：Windows/Linux 宿主按版本与摘要安装、显式启用、绑定读写及撤销规则验证。
