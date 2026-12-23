@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "lumichera_storage_googledrive",
+  "kind": "expand",
+  "type": "Storage",
+  "name": "Google Drive Storage Driver",
+  "version": "1.0.0",
+  "author": "Lumichera",
+  "homepage": "https://github.com/Lumichera/lumichera_service",
+  "description": "Managed Google Drive storage driver plugin with resumable fragment upload.",
+  "protocol_version": "1",
+  "storage_protocol_version": "1",
+  "storage_type": "googledrive",
+  "config_schema": "config.schema.json",
+  "mode": "managed",
+  "compatibility": {
+    "os": [
+      "windows",
+      "linux"
+    ],
+    "arch": [
+      "amd64",
+      "arm64"
+    ],
+    "min_service_version": "1.5.0"
+  },
+  "health": {
+    "interval_sec": 15,
+    "timeout_sec": 5,
+    "ready_timeout_sec": 30
+  },
+  "runtime": {
+    "env_type": "binary",
+    "command": "storage-plugin-googledrive",
+    "args": [
+      "--port",
+      "${PORT}",
+      "--bootstrap-stdin"
+    ],
+    "check_args": [
+      "--check"
+    ],
+    "required_files": [
+      "storage-plugin-googledrive",
+      "config.schema.json"
+    ],
+    "auto_start": true
+  },
+  "transport": {
+    "protocol": "grpc",
+    "version": "1",
+    "security": "mtls"
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "driver_type": "googledrive",
+  "auth_mode": "oauth",
+  "location_contract_version": 1,
+  "location_guards": [
+    {
+      "id": "drive_id",
+      "key": "drive_id",
+      "aliases": ["shared_drive_id", "driveid"],
+      "type": "string"
+    },
+    {
+      "id": "root_folder_id",
+      "key": "root_folder_id",
+      "aliases": ["folder_id"],
+      "type": "string"
+    }
+  ],
+  "root": {
+    "supported": true,
+    "required": false,
+    "label": "云盘基准目录（Root）",
+    "label_i18n": "storage.schema.googledrive.root.label",
+    "placeholder": "lumichera"
+  },
+  "groups": [
+    {
+      "id": "auth",
+      "label": "OAuth 应用凭据",
+      "label_i18n": "storage.schema.group.auth",
+      "order": 10
+    },
+    {
+      "id": "location",
+      "label": "目录设置",
+      "label_i18n": "storage.schema.group.location",
+      "order": 20
+    },
+    {
+      "id": "transfer",
+      "label": "上传与内存预算",
+      "label_i18n": "storage.schema.group.transfer",
+      "order": 30
+    }
+  ],
+  "fields": [
+    {
+      "key": "client_id",
+      "aliases": ["clientid"],
+      "type": "string",
+      "required": false,
+      "ui": {
+        "group": "auth",
+        "order": 10,
+        "widget": "text",
+        "label": "Client ID",
+        "description": "发起 OAuth 授权与自动刷新令牌必填；已有静态 access_token 的存量实例可留空。"
+      }
+    },
+    {
+      "key": "client_secret",
+      "aliases": ["clientsecret"],
+      "type": "string",
+      "secret": true,
+      "ui": {
+        "group": "auth",
+        "order": 20,
+        "widget": "password",
+        "label": "Client Secret"
+      }
+    },
+    {
+      "key": "scope",
+      "type": "string",
+      "ui": {
+        "group": "auth",
+        "order": 30,
+        "widget": "text",
+        "label": "OAuth Scope"
+      }
+    },
+    {
+      "key": "root",
+      "type": "string",
+      "location_role": "prefix",
+      "location_root_fallback": "always",
+      "ui": {
+        "group": "location",
+        "order": 10,
+        "widget": "text",
+        "label": "云盘基准目录（覆盖顶层 Root）"
+      }
+    },
+    {
+      "key": "fragment_size",
+      "type": "integer",
+      "default": 2097152,
+      "validation": {
+        "min": 0,
+        "multiple_of": 262144
+      },
+      "ui": {
+        "group": "transfer",
+        "order": 10,
+        "widget": "number",
+        "label": "分片大小（256 KiB 整数倍）",
+        "description": "0 或留空使用默认值（2 MiB）；正数须为 256 KiB 的整数倍。"
+      }
+    },
+    {
+      "key": "upload_memory_mb",
+      "type": "integer",
+      "default": 512,
+      "validation": {
+        "min": 0
+      },
+      "ui": {
+        "group": "transfer",
+        "order": 20,
+        "widget": "number",
+        "label": "上传缓冲内存预算（MiB）",
+        "description": "0 或留空使用默认 512 MiB 预算。"
+      }
+    },
+    {
+      "key": "timeout",
+      "type": "integer",
+      "validation": {
+        "min": 0
+      },
+      "ui": {
+        "group": "transfer",
+        "order": 30,
+        "widget": "number",
+        "label": "单次请求超时（秒）"
+      }
+    },
+    {
+      "key": "access_token",
+      "aliases": ["accesstoken"],
+      "type": "string",
+      "managed": "oauth"
+    },
+    {
+      "key": "refresh_token",
+      "aliases": ["refreshtoken"],
+      "type": "string",
+      "managed": "oauth"
+    },
+    {
+      "key": "expires_in",
+      "aliases": ["expiresin"],
+      "type": "integer",
+      "managed": "oauth"
+    },
+    {
+      "key": "ext_expires_in",
+      "aliases": ["extexpiresin"],
+      "type": "integer",
+      "managed": "oauth"
+    },
+    {
+      "key": "acquired_at",
+      "aliases": ["acquiredat"],
+      "type": "integer",
+      "managed": "oauth"
+    },
+    {
+      "key": "token_type",
+      "aliases": ["tokentype"],
+      "type": "string",
+      "managed": "oauth"
+    }
+  ]
+}
