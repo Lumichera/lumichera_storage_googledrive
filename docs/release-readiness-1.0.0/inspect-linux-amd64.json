@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "id": "lumichera_storage_googledrive",
+  "name": "Google Drive Storage Driver",
+  "type": "Storage",
+  "version": "1.0.0",
+  "mode": "managed",
+  "protocol_version": "1",
+  "package_root": "",
+  "entry_count": 3,
+  "uncompressed_bytes": 13300908,
+  "file_size": 5224475,
+  "sha256": "fe8363fb33c2299c73bcf268a89f535d163706202160f1ac298bb5a0cfcbd3e9",
+  "command_exact_match": true,
+  "command_has_unix_exec_bit": true,
+  "icon": {
+    "present": false,
+    "eligible": false,
+    "reason": "未声明包内图标"
+  },
+  "warnings": [
+    "验包工具仅执行静态检查，不会运行 runtime.check_args；5 秒自检与进程树隔离由 lumichera_service 在安装预检阶段完成。"
+  ],
+  "storage_type": "googledrive",
+  "storage_protocol_version": "1",
+  "transport": {
+    "protocol": "grpc",
+    "version": "1",
+    "security": "mtls"
+  },
+  "config_schema": "config.schema.json"
+}

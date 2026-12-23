@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "rule_version": "v3",
+  "ok": true,
+  "checked_at": "2026-12-23T04:54:27Z",
+  "plugin_id": "lumichera_storage_googledrive",
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "channel": "stable",
+  "prerelease": false,
+  "type": "Storage",
+  "mode": "managed",
+  "name": "Google Drive Storage Driver",
+  "description": "Managed Google Drive storage driver plugin with resumable fragment upload.",
+  "author": "Lumichera",
+  "homepage": "https://github.com/Lumichera/lumichera_storage_googledrive",
+  "protocol_version": "1",
+  "storage_type": "googledrive",
+  "storage_protocol_version": "1",
+  "transport": {
+    "protocol": "grpc",
+    "version": "1",
+    "security": "mtls"
+  },
+  "release": {
+    "repo": "Lumichera/lumichera_storage_googledrive",
+    "commit_sha": "990fb14026449e9ff3168cdfba34dd0406bd42fb",
+    "release_id": 494028295,
+    "release_url": "https://github.com/Lumichera/lumichera_storage_googledrive/releases/tag/v1.0.0",
+    "approval_pr_url": "",
+    "actions_run_url": "",
+    "tag": "v1.0.0"
+  },
+  "icon": {
+    "present": false,
+    "eligible": false,
+    "source_path": "",
+    "ext": "",
+    "sha256": "",
+    "size_bytes": 0,
+    "width": 0,
+    "height": 0,
+    "target_path": "",
+    "reason": "未声明包内图标"
+  },
+  "artifacts": [
+    {
+      "file": "lumichera_storage_googledrive-1.0.0-windows-amd64.zip",
+      "os": "windows",
+      "arch": "amd64",
+      "min_service_version": "1.5.0",
+      "max_service_version": "",
+      "file_size": 5381667,
+      "sha256": "a5933d23bf04bb60ace0dbeef860c44952bedd9d232934b64fa9a3f6b782edc5",
+      "asset_id": "",
+      "download_url": "",
+      "package_root": "",
+      "entry_count": 3,
+      "uncompressed_bytes": 13788692,
+      "command_exact_match": true,
+      "command_has_unix_exec_bit": false,
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "验包工具仅执行静态检查，不会运行 runtime.check_args；5 秒自检与进程树隔离由 lumichera_service 在安装预检阶段完成。"
+      ]
+    },
+    {
+      "file": "lumichera_storage_googledrive-1.0.0-linux-amd64.zip",
+      "os": "linux",
+      "arch": "amd64",
+      "min_service_version": "1.5.0",
+      "max_service_version": "",
+      "file_size": 5224475,
+      "sha256": "fe8363fb33c2299c73bcf268a89f535d163706202160f1ac298bb5a0cfcbd3e9",
+      "asset_id": "",
+      "download_url": "",
+      "package_root": "",
+      "entry_count": 3,
+      "uncompressed_bytes": 13300908,
+      "command_exact_match": true,
+      "command_has_unix_exec_bit": true,
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "验包工具仅执行静态检查，不会运行 runtime.check_args；5 秒自检与进程树隔离由 lumichera_service 在安装预检阶段完成。"
+      ]
+    },
+    {
+      "file": "lumichera_storage_googledrive-1.0.0-linux-arm64.zip",
+      "os": "linux",
+      "arch": "arm64",
+      "min_service_version": "1.5.0",
+      "max_service_version": "",
+      "file_size": 4750110,
+      "sha256": "6c222bdc829e6c6e6348d7b11ef72478513012ffa3d266047b595dff93d3d382",
+      "asset_id": "",
+      "download_url": "",
+      "package_root": "",
+      "entry_count": 3,
+      "uncompressed_bytes": 12522668,
+      "command_exact_match": true,
+      "command_has_unix_exec_bit": true,
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "验包工具仅执行静态检查，不会运行 runtime.check_args；5 秒自检与进程树隔离由 lumichera_service 在安装预检阶段完成。"
+      ]
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}
