@@ -6,7 +6,7 @@
   "name": "Google Drive Storage Driver",
   "version": "1.0.0",
   "author": "Lumichera",
-  "homepage": "https://github.com/Lumichera/lumichera_service",
+  "homepage": "https://github.com/Lumichera/lumichera_storage_googledrive",
   "description": "Managed Google Drive storage driver plugin with resumable fragment upload.",
   "protocol_version": "1",
   "storage_protocol_version": "1",
