@@ -153,6 +153,10 @@ func run(mode, manifestPath, distDir, stagingDir, targetsRaw string) error {
 	if err != nil {
 		return err
 	}
+	iconBytes, iconSHA, err := loadAndValidateIcon(filepath.Dir(manifestPath), baseManifest)
+	if err != nil {
+		return err
+	}
 	targets, err := parseTargets(targetsRaw, baseManifest.Compatibility)
 	if err != nil {
 		return err
@@ -161,13 +165,13 @@ func run(mode, manifestPath, distDir, stagingDir, targetsRaw string) error {
 	switch mode {
 	case "stage":
 		for _, target := range targets {
-			if _, err := stageTargetFiles(stagingDir, baseManifest, schemaBytes, target); err != nil {
+			if _, err := stageTargetFiles(stagingDir, baseManifest, schemaBytes, iconBytes, target); err != nil {
 				return err
 			}
 		}
 		return nil
 	case "package":
-		summary, err := packageTargets(distDir, stagingDir, baseManifest, schemaBytes, schemaSHA, targets)
+		summary, err := packageTargets(distDir, stagingDir, baseManifest, schemaBytes, schemaSHA, iconBytes, iconSHA, targets)
 		if err != nil {
 			return err
 		}
@@ -251,6 +255,9 @@ func validateManifestFields(m *pluginManifest) error {
 	}
 	if m.ConfigSchema != "config.schema.json" {
 		return fmt.Errorf("manifest config_schema must be config.schema.json, got %q", m.ConfigSchema)
+	}
+	if m.Icon != "" && m.Icon != "icon.png" {
+		return fmt.Errorf("manifest icon must be icon.png, got %q", m.Icon)
 	}
 	if m.Transport.Protocol != "grpc" || m.Transport.Version != "1" || m.Transport.Security != "mtls" {
 		return errors.New("manifest transport must be grpc/1/mtls")
@@ -344,6 +351,34 @@ func loadAndValidateSchema(path, expectedDriver string) ([]byte, string, error) 
 	return raw, digest, nil
 }
 
+func loadAndValidateIcon(baseDir string, m pluginManifest) ([]byte, string, error) {
+	if m.Icon == "" {
+		return nil, "", nil
+	}
+	path := filepath.Join(baseDir, m.Icon)
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, "", fmt.Errorf("read icon %q: %w", path, err)
+	}
+	if len(raw) == 0 || len(raw) > 1<<20 {
+		return nil, "", fmt.Errorf("icon %q size must be between 1 byte and 1 MiB, got %d", path, len(raw))
+	}
+	pngSig := []byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a}
+	if len(raw) < 33 || !bytes.Equal(raw[:8], pngSig) {
+		return nil, "", fmt.Errorf("icon %q must be a valid PNG", path)
+	}
+	width := int(raw[16])<<24 | int(raw[17])<<16 | int(raw[18])<<8 | int(raw[19])
+	height := int(raw[20])<<24 | int(raw[21])<<16 | int(raw[22])<<8 | int(raw[23])
+	if width < 1 || width > 1024 || height < 1 || height > 1024 {
+		return nil, "", fmt.Errorf("icon %q dimensions %dx%d must be within 1..1024", path, width, height)
+	}
+	if raw[12] != 'I' || raw[13] != 'H' || raw[14] != 'D' || raw[15] != 'R' {
+		return nil, "", fmt.Errorf("icon %q missing PNG IHDR chunk", path)
+	}
+	sum := sha256.Sum256(raw)
+	return raw, hex.EncodeToString(sum[:]), nil
+}
+
 func parseTargets(raw string, compat manifestCompatibility) ([]targetPlatform, error) {
 	parts := strings.Split(raw, ",")
 	seen := make(map[string]struct{}, len(parts))
@@ -428,7 +463,7 @@ func renderTargetManifest(base pluginManifest, target targetPlatform) (pluginMan
 	return m, buf.Bytes(), nil
 }
 
-func stageTargetFiles(stagingDir string, base pluginManifest, schemaBytes []byte, target targetPlatform) (string, error) {
+func stageTargetFiles(stagingDir string, base pluginManifest, schemaBytes, iconBytes []byte, target targetPlatform) (string, error) {
 	_, manifestBytes, err := renderTargetManifest(base, target)
 	if err != nil {
 		return "", err
@@ -443,10 +478,15 @@ func stageTargetFiles(stagingDir string, base pluginManifest, schemaBytes []byte
 	if err := os.WriteFile(filepath.Join(targetDir, base.ConfigSchema), schemaBytes, 0o644); err != nil {
 		return "", fmt.Errorf("write staged config schema for %s: %w", target, err)
 	}
+	if len(iconBytes) > 0 {
+		if err := os.WriteFile(filepath.Join(targetDir, base.Icon), iconBytes, 0o644); err != nil {
+			return "", fmt.Errorf("write staged icon for %s: %w", target, err)
+		}
+	}
 	return targetDir, nil
 }
 
-func packageTargets(distDir, stagingDir string, base pluginManifest, schemaBytes []byte, schemaSHA string, targets []targetPlatform) (packageSummary, error) {
+func packageTargets(distDir, stagingDir string, base pluginManifest, schemaBytes []byte, schemaSHA string, iconBytes []byte, iconSHA string, targets []targetPlatform) (packageSummary, error) {
 	if err := os.MkdirAll(distDir, 0o755); err != nil {
 		return packageSummary{}, fmt.Errorf("create dist dir %q: %w", distDir, err)
 	}
@@ -467,7 +507,7 @@ func packageTargets(distDir, stagingDir string, base pluginManifest, schemaBytes
 		if err != nil {
 			return packageSummary{}, err
 		}
-		targetDir, err := stageTargetFiles(stagingDir, base, schemaBytes, target)
+		targetDir, err := stageTargetFiles(stagingDir, base, schemaBytes, iconBytes, target)
 		if err != nil {
 			return packageSummary{}, err
 		}
@@ -483,10 +523,10 @@ func packageTargets(distDir, stagingDir string, base pluginManifest, schemaBytes
 
 		zipName := fmt.Sprintf("%s-%s-%s-%s.zip", base.ID, base.Version, target.OS, target.Arch)
 		zipPath := filepath.Join(distDir, zipName)
-		if err := writeDeterministicZip(zipPath, target, binName, schemaBytes, manifestBytes, binBytes); err != nil {
+		if err := writeDeterministicZip(zipPath, target, binName, schemaBytes, manifestBytes, iconBytes, binBytes); err != nil {
 			return packageSummary{}, err
 		}
-		if err := verifyPackagedZip(zipPath, target, base, targetManifest, schemaSHA); err != nil {
+		if err := verifyPackagedZip(zipPath, target, base, targetManifest, schemaSHA, iconSHA); err != nil {
 			return packageSummary{}, err
 		}
 
@@ -560,7 +600,7 @@ type zipEntrySpec struct {
 	data []byte
 }
 
-func writeDeterministicZip(zipPath string, target targetPlatform, binName string, schemaBytes, manifestBytes, binBytes []byte) error {
+func writeDeterministicZip(zipPath string, target targetPlatform, binName string, schemaBytes, manifestBytes, iconBytes, binBytes []byte) error {
 	binMode := fs.FileMode(0o644)
 	if target.IsUnix() {
 		binMode = 0o755
@@ -569,6 +609,9 @@ func writeDeterministicZip(zipPath string, target targetPlatform, binName string
 		{name: "config.schema.json", mode: 0o644, data: schemaBytes},
 		{name: "manifest.json", mode: 0o644, data: manifestBytes},
 		{name: binName, mode: binMode, data: binBytes},
+	}
+	if len(iconBytes) > 0 {
+		entries = append(entries, zipEntrySpec{name: "icon.png", mode: 0o644, data: iconBytes})
 	}
 
 	tmpPath := zipPath + ".tmp"
@@ -615,7 +658,7 @@ func writeDeterministicZip(zipPath string, target targetPlatform, binName string
 	return nil
 }
 
-func verifyPackagedZip(zipPath string, target targetPlatform, base, expectedManifest pluginManifest, expectedSchemaSHA string) error {
+func verifyPackagedZip(zipPath string, target targetPlatform, base, expectedManifest pluginManifest, expectedSchemaSHA, expectedIconSHA string) error {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return fmt.Errorf("open zip %q for verification: %w", zipPath, err)
@@ -626,6 +669,9 @@ func verifyPackagedZip(zipPath string, target targetPlatform, base, expectedMani
 		"config.schema.json":             false,
 		"manifest.json":                  false,
 		expectedManifest.Runtime.Command: false,
+	}
+	if base.Icon != "" {
+		expectedEntries[base.Icon] = false
 	}
 	if len(zr.File) != len(expectedEntries) {
 		return fmt.Errorf("zip %q entry count mismatch: got %d want %d", zipPath, len(zr.File), len(expectedEntries))
@@ -647,6 +693,19 @@ func verifyPackagedZip(zipPath string, target targetPlatform, base, expectedMani
 			return fmt.Errorf("zip %q contains duplicate entry %q", zipPath, name)
 		}
 		expectedEntries[name] = true
+
+		if base.Icon != "" && name == base.Icon {
+			raw, err := readZipEntry(f)
+			if err != nil {
+				return err
+			}
+			sum := sha256.Sum256(raw)
+			gotSHA := hex.EncodeToString(sum[:])
+			if gotSHA != expectedIconSHA {
+				return fmt.Errorf("zip %q %s sha256 mismatch: got=%s want=%s", zipPath, name, gotSHA, expectedIconSHA)
+			}
+			continue
+		}
 
 		switch name {
 		case "config.schema.json":
@@ -676,7 +735,8 @@ func verifyPackagedZip(zipPath string, target targetPlatform, base, expectedMani
 			}
 			if got.ID != base.ID || got.Version != base.Version || got.StorageType != base.StorageType ||
 				got.Name != base.Name || got.Type != base.Type || got.Mode != base.Mode ||
-				got.ProtocolVersion != base.ProtocolVersion || got.StorageProtocolVersion != base.StorageProtocolVersion {
+				got.ProtocolVersion != base.ProtocolVersion || got.StorageProtocolVersion != base.StorageProtocolVersion ||
+				got.Icon != base.Icon {
 				return fmt.Errorf("zip %q manifest identity mismatch against base manifest", zipPath)
 			}
 			if len(got.Compatibility.OS) != 1 || got.Compatibility.OS[0] != target.OS {

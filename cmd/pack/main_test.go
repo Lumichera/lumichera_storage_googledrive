@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/zip"
+	"encoding/binary"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -18,6 +19,9 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 	require.NoError(t, err)
 	schemaBytes, schemaSHA, err := loadAndValidateSchema(filepath.Join(rootDir, "config.schema.json"), baseManifest.StorageType)
 	require.NoError(t, err)
+	iconBytes, iconSHA, err := loadAndValidateIcon(rootDir, baseManifest)
+	require.NoError(t, err)
+	require.NotEmpty(t, iconBytes)
 
 	targets, err := parseTargets("windows/amd64,linux/amd64,linux/arm64", baseManifest.Compatibility)
 	require.NoError(t, err)
@@ -40,7 +44,7 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(dir, cmdName), payload, 0o644))
 		}
 
-		summary, err := packageTargets(distDir, stagingDir, baseManifest, schemaBytes, schemaSHA, targets)
+		summary, err := packageTargets(distDir, stagingDir, baseManifest, schemaBytes, schemaSHA, iconBytes, iconSHA, targets)
 		require.NoError(t, err)
 		return distDir, summary
 	}
@@ -60,9 +64,14 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 		zr, err := zip.OpenReader(filepath.Join(dist1, zipName))
 		require.NoError(t, err)
 
-		var foundBin, foundManifest bool
+		var foundBin, foundManifest, foundIcon bool
 		for _, f := range zr.File {
 			switch f.Name {
+			case "icon.png":
+				foundIcon = true
+				raw, err := readZipEntry(f)
+				require.NoError(t, err)
+				require.Equal(t, iconBytes, raw)
 			case "storage-plugin-googledrive":
 				foundBin = true
 				require.Equal(t, uint16(3), f.CreatorVersion>>8)
@@ -84,15 +93,18 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 		require.NoError(t, zr.Close())
 		require.True(t, foundBin)
 		require.True(t, foundManifest)
+		require.True(t, foundIcon)
 	}
 
 	// Verify Windows ZIP target-specific manifest fields.
 	winZipName := baseManifest.ID + "-" + baseManifest.Version + "-windows-amd64.zip"
 	zr, err := zip.OpenReader(filepath.Join(dist1, winZipName))
 	require.NoError(t, err)
-	var foundWinBin, foundWinManifest bool
+	var foundWinBin, foundWinManifest, foundWinIcon bool
 	for _, f := range zr.File {
 		switch f.Name {
+		case "icon.png":
+			foundWinIcon = true
 		case "storage-plugin-googledrive.exe":
 			foundWinBin = true
 		case "manifest.json":
@@ -110,6 +122,7 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 	require.NoError(t, zr.Close())
 	require.True(t, foundWinBin)
 	require.True(t, foundWinManifest)
+	require.True(t, foundWinIcon)
 
 	// Verify generated release-assets.json V1 contents.
 	rawAssets, err := os.ReadFile(filepath.Join(dist1, "release-assets.json"))
@@ -130,4 +143,25 @@ func TestPackageMultiPlatformDeterministicAndUnixExecBits(t *testing.T) {
 		require.Equal(t, "", a.MaxServiceVersion)
 	}
 	_ = dist2
+}
+
+func TestLoadAndValidateIconRejectsInvalidFiles(t *testing.T) {
+	tmp := t.TempDir()
+	manifest := pluginManifest{Icon: "icon.png"}
+
+	_, _, err := loadAndValidateIcon(tmp, manifest)
+	require.Error(t, err)
+
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "icon.png"), []byte("not a png"), 0o644))
+	_, _, err = loadAndValidateIcon(tmp, manifest)
+	require.Error(t, err)
+
+	header := make([]byte, 33)
+	copy(header, []byte{0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a})
+	copy(header[12:16], []byte("IHDR"))
+	binary.BigEndian.PutUint32(header[16:20], 2048)
+	binary.BigEndian.PutUint32(header[20:24], 512)
+	require.NoError(t, os.WriteFile(filepath.Join(tmp, "icon.png"), header, 0o644))
+	_, _, err = loadAndValidateIcon(tmp, manifest)
+	require.Error(t, err)
 }

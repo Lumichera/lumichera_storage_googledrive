@@ -13,7 +13,7 @@ var configSchemaRaw []byte
 
 const (
 	pluginID      = "lumichera_storage_googledrive"
-	pluginVersion = "1.0.0"
+	pluginVersion = "1.0.1"
 )
 
 func main() {
